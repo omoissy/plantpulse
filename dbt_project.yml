@@ -31,8 +31,15 @@ flags:
   send_anonymous_usage_stats: false
   require_explicit_package_overrides_for_builtin_materializations: false
 
-on-run-end:
-  - "{{ elementary.on_run_end() }}"
+# Elementary creates per-test tables and reads them again from on-run-end.
+# On DuckDB those tables disappear with the test transaction unless the
+# project macro commits them. Search this project before the package.
+dispatch:
+  - macro_namespace: elementary
+    search_order: ["plantpulse", "elementary"]
+
+# elementary's own project already runs on-run-end. A second call drops the
+# monitoring tables and then tries to read them.
 
 models:
   plantpulse:

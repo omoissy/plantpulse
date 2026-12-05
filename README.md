@@ -68,7 +68,7 @@ Useful pieces:
 | `make freshness` | Source freshness SLA |
 | `make metrics` | MetricFlow query for every headline metric |
 | `make lint` | sqlfluff |
-| `make docs` | `dbt docs generate` and the lineage diagram |
+| `make docs` | `dbt docs generate` and the mermaid lineage diagram |
 
 ## Data
 
@@ -133,13 +133,12 @@ line is 100%. It is not a zero-based axis.
 
 ## Lineage
 
-`make docs` writes `target/index.html` (`dbt docs generate`) and
-[docs/lineage.md](docs/lineage.md). The mermaid graph in that file is built
-from `target/manifest.json`. Elementary and package nodes are left out.
+`make docs` writes `target/index.html` (`dbt docs generate`) and the mermaid
+graph in [docs/lineage.md](docs/lineage.md). The picture is the dbt docs
+lineage graph for `fact_asset_day`, captured from a local docs server.
+Elementary and package nodes are left out of the mermaid graph.
 
-<!-- TODO: replace docs/lineage.md with a screenshot of the dbt docs DAG.
-Run `dbt docs generate && dbt docs serve`, open a mart, and capture the
-lineage view. The mermaid file is the manifest graph, not a screenshot. -->
+![dbt docs lineage for fact_asset_day](docs/figures/lineage.png)
 
 ## KPI agent
 
@@ -162,6 +161,8 @@ rejected because that dimension is not on the revenue semantic model.
 read `dashboard/published/`, which `make run` fills from MetricFlow. The fleet
 count and the health histogram read marts and are labeled as mart aggregates.
 The health index is an engineered feature, not a remaining-life prediction.
+
+![PlantPulse dashboard](docs/figures/dashboard.png)
 
 To put the same app on Streamlit Community Cloud, point the app at
 `dashboard/app.py` and the requirements file at `requirements.txt` (Python
@@ -223,16 +224,11 @@ provenance, docs
 - The KPI agent is not allowed to write SQL. Charts of metrics are MetricFlow
   output, not a second query with the same name.
 
-Detail, including the elementary DuckDB limitation, is in
+Detail, including how Elementary commits its monitoring tables on DuckDB, is in
 [docs/decisions.md](docs/decisions.md).
 
 ## Known gaps
 
 - Snowflake is configured and the date macros branch on `target.type`. It has
   not been executed against an account.
-- Elementary volume and schema tests are off. On DuckDB 2 the test passes and
-  the end hook then fails looking for the test's temp table. Freshness and
-  `elementary.dbt_models` are what the build checks.
-- The lineage picture is a mermaid graph from the manifest. A screenshot of
-  the dbt docs UI is still a TODO in `docs/lineage.md`.
 - There is no remaining-life model. The test RUL file is stored as a label.

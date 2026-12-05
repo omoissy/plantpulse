@@ -35,6 +35,15 @@ models:
       - name: is_weekend
         data_type: boolean
         data_tests: [not_null]
+    data_tests:
+      - elementary.volume_anomalies:
+          timestamp_column: date_day
+          time_bucket:
+            period: day
+            count: 1
+          # One row per calendar day, so the series is flat. A real spike fails the build.
+          config:
+            severity: error
 
   - name: dim_asset
     description: >
@@ -538,3 +547,6 @@ models:
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           combination_of_columns: ['customer_id', 'month_start']
+      - elementary.schema_changes:
+          config:
+            severity: error

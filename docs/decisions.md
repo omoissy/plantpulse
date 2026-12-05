@@ -108,11 +108,26 @@ the SLA on purpose.
 
 ## Elementary
 
-The elementary package builds the artifact models and the `on-run-end` hook
-uploads the run. A singular test checks that `elementary.dbt_models` lists
-every contracted mart. Volume-anomaly and schema-change tests are not enabled:
-on DuckDB they pass the test and then the end hook fails looking for the
-test's temporary table. Source freshness is the SLA that fails the build.
+The elementary package builds the artifact models, and its own `on-run-end`
+hook uploads the run. The root project does not call that hook again. A second
+call drops the per-test tables and then tries to read them.
+
+`dim_date` has `elementary.volume_anomalies` on `date_day` with a one-day
+bucket. The spine is one row per day, so a missing or extra day fails the
+build. `fact_mrr_month` has `elementary.schema_changes`. A singular test also
+checks that `elementary.dbt_models` lists every contracted mart. Source
+freshness remains the load-time SLA.
+
+DuckDB needs one project macro for those two tests. Elementary writes a
+non-temporary monitoring table during the test and reads it from `on-run-end`.
+`adapter.commit()` does nothing here, because dbt does not mark the connection
+transaction as open, and the test connection's later `ROLLBACK` drops the
+table. `duckdb__create_or_replace` in `macros/elementary_test_tables.sql` issues
+a SQL `COMMIT` when two reads of `current_transaction_id()` return the same id
+(an explicit transaction is open). When the create already autocommitted, the
+id changes between those reads and `COMMIT` would raise "no transaction is
+active", so the macro skips it. Dispatch searches `plantpulse` before
+`elementary` so this macro is the one that runs.
 
 ## Semantic layer
 
