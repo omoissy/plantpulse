@@ -1,0 +1,83 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plantpulse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DBT_PROFILES_DIR: .
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Load pinned NASA extract and synthetic SaaS
+        run: python scripts/prepare_data.py
+
+      - name: dbt deps
+        run: dbt deps
+
+      - name: sqlfluff
+        run: sqlfluff lint models macros snapshots tests analyses
+
+      - name: Python tests
+        run: pytest tests/python -q
+
+      - name: Download production manifest
+        id: manifest
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          name: dbt-prod-manifest
+          workflow: ci.yml
+          branch: main
+          workflow_conclusion: success
+          path: prod-artifacts
+          if_no_artifact_found: warn
+
+      - name: Source freshness
+        run: dbt source freshness
+
+      - name: dbt build
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -f prod-artifacts/manifest.json ]; then
+            dbt build --select state:modified+ --defer --state prod-artifacts --favor-state
+          else
+            dbt build
+          fi
+
+      - name: MetricFlow
+        run: python scripts/query_metrics.py
+
+      - name: Upload production manifest
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-prod-manifest
+          path: target/manifest.json
+          if-no-files-found: error
+          retention-days: 14

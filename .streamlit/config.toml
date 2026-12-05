@@ -1,0 +1,15 @@
+[server]
+port = 8741
+address = "0.0.0.0"
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#0072B2"
+backgroundColor = "#F7F5F2"
+secondaryBackgroundColor = "#E6EEF4"
+textColor = "#1C2833"
+font = "sans serif"

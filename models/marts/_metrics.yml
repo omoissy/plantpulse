@@ -1,0 +1,273 @@
+version: 2
+
+semantic_models:
+  - name: asset_day
+    description: >
+      One row per asset per in-service day, including synthetic repair days
+      after a train-engine failure. Operating hours and the health index are
+      modeled. Test engines are censored and do not contribute MTBF hours.
+    model: ref('fact_asset_day')
+    defaults:
+      agg_time_dimension: date_day
+    entities:
+      - name: asset_day
+        type: primary
+        expr: asset_day_key
+      - name: asset
+        type: foreign
+        expr: asset_key
+      - name: customer
+        type: foreign
+        expr: customer_key
+    dimensions:
+      - name: date_day
+        type: time
+        type_params:
+          time_granularity: day
+      - name: dataset
+        type: categorical
+      - name: split
+        type: categorical
+      - name: segment
+        type: categorical
+        description: Synthetic customer segment effective on this day.
+    measures:
+      - name: uptime_hours
+        description: Hours not in a modeled repair window. 24 on an operating day, 0 on a repair day.
+        agg: sum
+      - name: available_hours
+        description: 24 hours for every in-service day, including repair days.
+        agg: sum
+      - name: operating_hours
+        description: Modeled flight hours on days with a NASA cycle. Zero on repair days.
+        agg: sum
+      - name: mtbf_operating_hours
+        description: Operating hours from train (run-to-failure) engines only. Test hours are excluded because failure time is censored.
+        agg: sum
+      - name: failure_count
+        description: Observed terminal failures. One per train engine, on its last cycle day.
+        agg: sum
+      - name: repair_hours
+        description: Synthetic repair hours. 24 for each day of the modeled repair window.
+        agg: sum
+      - name: repair_count
+        description: One per train failure, on the first day of the repair window.
+        agg: sum
+
+  - name: subscription_month
+    description: >
+      Synthetic customer-month MRR snapshot. Every dollar is generated.
+      Read MRR, ARR, churn, and NRR at month grain. Summing MRR across months
+      double counts the same recurring revenue.
+    model: ref('fact_mrr_month')
+    defaults:
+      agg_time_dimension: month_start
+    entities:
+      - name: subscription_month
+        type: primary
+        expr: mrr_month_key
+      - name: customer
+        type: foreign
+        expr: customer_key
+    dimensions:
+      - name: month_start
+        type: time
+        type_params:
+          time_granularity: day
+      - name: segment
+        type: categorical
+      - name: region
+        type: categorical
+      - name: plan_code
+        type: categorical
+      - name: subscription_status
+        type: categorical
+    measures:
+      - name: ending_mrr
+        description: MRR at month end. Active seats times the plan price. Zero after churn.
+        agg: sum
+      - name: starting_mrr
+        description: Prior month ending MRR for the same customer. Zero in a customer's first month.
+        agg: sum
+      - name: new_mrr
+        description: Ending MRR from customers whose starting MRR was zero.
+        agg: sum
+      - name: expansion_mrr
+        description: Increase in MRR from customers who were already active.
+        agg: sum
+      - name: contraction_mrr
+        description: Decrease in MRR from customers who stayed active.
+        agg: sum
+      - name: churned_mrr
+        description: Starting MRR of customers whose ending MRR is zero.
+        agg: sum
+      - name: retained_mrr
+        description: Ending MRR minus new MRR. The NRR numerator.
+        agg: sum
+      - name: starting_customer
+        description: 1 when starting MRR is positive.
+        agg: sum
+      - name: churned_customer
+        description: 1 when the customer churns in the month.
+        agg: sum
+
+metrics:
+  - name: uptime_hours
+    label: Uptime hours
+    description: Component. Sum of hours outside a modeled repair window.
+    type: simple
+    type_params:
+      measure: uptime_hours
+  - name: available_hours
+    label: Available hours
+    description: Component. Sum of in-service hours, 24 per asset-day.
+    type: simple
+    type_params:
+      measure: available_hours
+  - name: operating_hours
+    label: Operating hours
+    description: Component. Sum of modeled flight hours.
+    type: simple
+    type_params:
+      measure: operating_hours
+  - name: mtbf_operating_hours
+    label: MTBF operating hours
+    description: Component. Train-engine operating hours used as the MTBF numerator.
+    type: simple
+    type_params:
+      measure: mtbf_operating_hours
+  - name: failure_count
+    label: Failures
+    description: Component. Count of observed train-engine failures.
+    type: simple
+    type_params:
+      measure: failure_count
+  - name: repair_hours
+    label: Repair hours
+    description: Component. Synthetic repair hours.
+    type: simple
+    type_params:
+      measure: repair_hours
+  - name: repair_count
+    label: Repairs
+    description: Component. Count of synthetic repairs, one per train failure.
+    type: simple
+    type_params:
+      measure: repair_count
+  - name: starting_mrr
+    label: Starting MRR
+    description: Component. Sum of customer starting MRR. Use at month grain.
+    type: simple
+    type_params:
+      measure: starting_mrr
+  - name: churned_mrr
+    label: Churned MRR
+    description: Component. MRR lost to churn. Use at month grain.
+    type: simple
+    type_params:
+      measure: churned_mrr
+  - name: retained_mrr
+    label: Retained MRR
+    description: Component. Ending MRR excluding new logos. NRR numerator.
+    type: simple
+    type_params:
+      measure: retained_mrr
+  - name: starting_customers
+    label: Starting customers
+    description: Component. Customers with positive starting MRR. Use at month grain.
+    type: simple
+    type_params:
+      measure: starting_customer
+  - name: churned_customers
+    label: Churned customers
+    description: Component. Customers who churned in the month. Use at month grain.
+    type: simple
+    type_params:
+      measure: churned_customer
+  - name: uptime_pct
+    label: Uptime %
+    description: >
+      Uptime hours divided by available hours. A repair day contributes 0 uptime
+      and 24 available hours. This is a ratio of sums, not an average of ratios.
+    type: ratio
+    type_params:
+      numerator: uptime_hours
+      denominator: available_hours
+  - name: utilization
+    label: Utilization
+    description: >
+      Modeled flight hours divided by available hours. Flight hours are a
+      PlantPulse mapping from operational setting 1, not a NASA field.
+      Ratio of sums.
+    type: ratio
+    type_params:
+      numerator: operating_hours
+      denominator: available_hours
+  - name: mtbf
+    label: MTBF
+    description: >
+      Mean time between failures, in hours. Numerator is operating hours of
+      train engines only, because test engines are censored before failure.
+      Denominator is the count of observed failures. Ratio of sums.
+      Null when the group has no failures.
+    type: ratio
+    type_params:
+      numerator: mtbf_operating_hours
+      denominator: failure_count
+  - name: mttr
+    label: MTTR
+    description: >
+      Mean time to repair, in hours. Synthetic repair hours divided by the
+      number of repairs. Repair duration is not in the NASA files.
+      Ratio of sums. Null when the group has no repairs.
+    type: ratio
+    type_params:
+      numerator: repair_hours
+      denominator: repair_count
+  - name: mrr
+    label: MRR
+    description: >
+      Monthly recurring revenue at month end, in USD. Synthetic. Sum of
+      customer ending MRR. Query at month grain. Do not sum MRR across months.
+    type: simple
+    type_params:
+      measure: ending_mrr
+  - name: arr
+    label: ARR
+    description: >
+      Annualized run-rate, MRR times 12. Synthetic. Same grain warning as MRR.
+      This is not a booked-ARR or contracted-ARR measure.
+    type: derived
+    type_params:
+      expr: mrr * 12
+      metrics:
+        - name: mrr
+  - name: gross_revenue_churn
+    label: Gross revenue churn
+    description: >
+      Churned MRR divided by starting MRR. Gross, so expansion does not offset it.
+      Synthetic. Query at month grain. Null when starting MRR is zero.
+    type: ratio
+    type_params:
+      numerator: churned_mrr
+      denominator: starting_mrr
+  - name: logo_churn
+    label: Logo churn
+    description: >
+      Churned customers divided by customers with positive starting MRR.
+      Synthetic. Query at month grain.
+    type: ratio
+    type_params:
+      numerator: churned_customers
+      denominator: starting_customers
+  - name: net_revenue_retention
+    label: Net revenue retention
+    description: >
+      Retained MRR divided by starting MRR. Retained MRR is ending MRR minus
+      new-logo MRR, so expansion, contraction, and churn are inside the
+      numerator and new logos are not. Synthetic. Query at month grain.
+      A value of 1 means the starting cohort's MRR was unchanged.
+    type: ratio
+    type_params:
+      numerator: retained_mrr
+      denominator: starting_mrr

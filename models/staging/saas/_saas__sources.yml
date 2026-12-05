@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: saas
+    description: >
+      Synthetic PlantPulse subscription data. Every row comes from
+      plantpulse_synth with seed 42. It is not observed billing, CRM, or
+      maintenance-shop data. Freshness is the load time of that extract.
+    schema: raw
+    loaded_at_field: ingested_at
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 72, period: hour}
+    meta:
+      synthetic: true
+    tables:
+      - name: saas_plans
+        description: Synthetic plan catalog. Monitor, Predict, and Autopilot.
+      - name: saas_customers
+        description: Current synthetic customer attributes. One row per customer.
+      - name: saas_customer_history
+        description: Synthetic SCD2 extract. valid_to is exclusive and null on the current row.
+      - name: saas_subscription_months
+        description: Synthetic customer-month subscription state. Grain is customer_id, month_start.
+      - name: saas_asset_assignments
+        description: Synthetic asset-to-customer assignments in cycle numbers. Half-open at the cycle grain.
+      - name: pipeline_run
+        description: One row per loader run. Carries the zip digest and the synthetic seed.

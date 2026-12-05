@@ -1,0 +1,540 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Conformed date dimension and MetricFlow time spine.
+    config:
+      contract:
+        enforced: true
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        description: Calendar day. Standard grain of the MetricFlow time spine.
+        data_type: date
+        granularity: day
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_type: integer
+        data_tests: [unique, not_null]
+      - name: year_number
+        data_type: integer
+        data_tests: [not_null]
+      - name: quarter_number
+        data_type: integer
+        data_tests: [not_null]
+      - name: month_number
+        data_type: integer
+        data_tests: [not_null]
+      - name: month_start
+        data_type: date
+        data_tests: [not_null]
+      - name: day_name
+        data_type: varchar
+        data_tests: [not_null]
+      - name: is_weekend
+        data_type: boolean
+        data_tests: [not_null]
+
+  - name: dim_asset
+    description: >
+      One row per simulated engine. Train and test trajectories are different
+      assets. label_rul_cycles is the NASA test label, not a prediction.
+      repair_days is synthetic and null-free (zero on test assets).
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: asset_key
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: asset_id
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: dataset
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['FD001', 'FD002', 'FD003', 'FD004']
+      - name: split
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['train', 'test']
+      - name: unit_number
+        data_type: integer
+        data_tests: [not_null]
+      - name: n_conditions
+        data_type: integer
+        data_tests: [not_null]
+      - name: n_fault_modes
+        data_type: integer
+        data_tests: [not_null]
+      - name: fault_modes
+        data_type: varchar
+        data_tests: [not_null]
+      - name: operating_conditions
+        data_type: varchar
+        data_tests: [not_null]
+      - name: asset_status
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['in_service', 'repaired']
+      - name: cycle_count
+        data_type: integer
+        data_tests: [not_null, non_negative]
+      - name: first_date
+        data_type: date
+        data_tests: [not_null]
+      - name: last_operating_date
+        data_type: date
+        data_tests: [not_null]
+      - name: failure_date
+        data_type: date
+      - name: repair_days
+        data_type: integer
+        data_tests: [not_null, non_negative]
+      - name: label_rul_cycles
+        data_type: integer
+        description: NASA RUL label for test engines. Null on train engines.
+      - name: ingested_at
+        data_type: timestamp
+        data_tests: [not_null]
+
+  - name: dim_customer
+    description: >
+      SCD2 customer dimension built from the synthetic history extract.
+      valid_to is exclusive. The open end is 9999-12-31. is_synthetic is always true.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: customer_key
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_type: varchar
+        data_tests: [not_null]
+      - name: customer_name
+        data_type: varchar
+        data_tests: [not_null]
+      - name: segment
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['major', 'regional', 'cargo', 'mro']
+      - name: region
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['NA', 'EU', 'APAC', 'MEA', 'LATAM']
+      - name: plan_code
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['monitor', 'predict', 'autopilot']
+      - name: customer_status
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['active', 'ended']
+      - name: valid_from
+        data_type: date
+        data_tests: [not_null]
+      - name: valid_to
+        data_type: date
+        data_tests: [not_null]
+      - name: is_current
+        data_type: boolean
+        data_tests: [not_null]
+      - name: is_synthetic
+        data_type: boolean
+        data_tests: [not_null]
+    data_tests:
+      - valid_half_open_range:
+          start_column: valid_from
+          end_column: valid_to
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: ['customer_id', 'valid_from']
+
+  - name: bridge_customer_asset
+    description: >
+      Temporal bridge from synthetic asset assignments. An asset has one
+      operator at a time and can transfer, so the relationship is many-to-many
+      across time. allocation_weight is 1 because a cycle is not split.
+      start_date is inclusive and end_date is exclusive.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: bridge_key
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: asset_key
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_asset')
+              field: asset_key
+      - name: customer_key
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customer')
+              field: customer_key
+      - name: asset_id
+        data_type: varchar
+        data_tests: [not_null]
+      - name: customer_id
+        data_type: varchar
+        data_tests: [not_null]
+      - name: start_date
+        data_type: date
+        data_tests: [not_null]
+      - name: end_date
+        data_type: date
+        data_tests: [not_null]
+      - name: start_cycle
+        data_type: integer
+        data_tests: [not_null, non_negative]
+      - name: end_cycle
+        data_type: integer
+      - name: allocation_weight
+        data_type: double
+        data_tests: [not_null]
+      - name: is_current
+        data_type: boolean
+        data_tests: [not_null]
+      - name: is_synthetic
+        data_type: boolean
+        data_tests: [not_null]
+    data_tests:
+      - valid_half_open_range:
+          start_column: start_date
+          end_column: end_date
+
+  - name: fact_cycle
+    description: >
+      Event fact. Grain is one NASA cycle for one asset. Incremental merge
+      with a 7-day lookback on date_day. Sensors are the C-MAPSS channels.
+      operating_hours and health_index are modeled.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: cycle_event_key
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: asset_key
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_asset')
+              field: asset_key
+      - name: customer_key
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customer')
+              field: customer_key
+      - name: asset_id
+        data_type: varchar
+        data_tests: [not_null]
+      - name: customer_id
+        data_type: varchar
+        data_tests: [not_null]
+      - name: date_day
+        data_type: date
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_day
+      - name: date_key
+        data_type: integer
+        data_tests: [not_null]
+      - name: dataset
+        data_type: varchar
+        data_tests: [not_null]
+      - name: split
+        data_type: varchar
+        data_tests: [not_null]
+      - name: unit_number
+        data_type: integer
+        data_tests: [not_null]
+      - name: cycle
+        data_type: integer
+        data_tests: [not_null, non_negative]
+      - name: setting_1
+        data_type: double
+      - name: setting_2
+        data_type: double
+      - name: setting_3
+        data_type: double
+      - name: operating_hours
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: health_index
+        data_type: double
+        data_tests: [not_null]
+      - name: is_failure_cycle
+        data_type: boolean
+        data_tests: [not_null]
+      - name: source_file
+        data_type: varchar
+        data_tests: [not_null]
+      - name: ingested_at
+        data_type: timestamp
+        data_tests: [not_null]
+      - name: s_01
+        data_type: double
+        description: T2, total temperature at fan inlet, degrees Rankine.
+      - name: s_02
+        data_type: double
+        description: T24, total temperature at LPC outlet, degrees Rankine.
+      - name: s_03
+        data_type: double
+        description: T30, total temperature at HPC outlet, degrees Rankine.
+      - name: s_04
+        data_type: double
+        description: T50, total temperature at LPT outlet, degrees Rankine.
+      - name: s_05
+        data_type: double
+        description: P2, pressure at fan inlet, psia.
+      - name: s_06
+        data_type: double
+        description: P15, total pressure in bypass-duct, psia.
+      - name: s_07
+        data_type: double
+        description: P30, total pressure at HPC outlet, psia.
+      - name: s_08
+        data_type: double
+        description: Nf, physical fan speed, rpm.
+      - name: s_09
+        data_type: double
+        description: Nc, physical core speed, rpm.
+      - name: s_10
+        data_type: double
+        description: epr, engine pressure ratio (P50/P2).
+      - name: s_11
+        data_type: double
+        description: Ps30, static pressure at HPC outlet, psia.
+      - name: s_12
+        data_type: double
+        description: phi, fuel flow divided by Ps30, pps/psi.
+      - name: s_13
+        data_type: double
+        description: NRf, corrected fan speed, rpm.
+      - name: s_14
+        data_type: double
+        description: NRc, corrected core speed, rpm.
+      - name: s_15
+        data_type: double
+        description: BPR, bypass ratio.
+      - name: s_16
+        data_type: double
+        description: farB, burner fuel-air ratio.
+      - name: s_17
+        data_type: double
+        description: htBleed, bleed enthalpy.
+      - name: s_18
+        data_type: double
+        description: Nf_dmd, demanded fan speed, rpm.
+      - name: s_19
+        data_type: double
+        description: PCNfR_dmd, demanded corrected fan speed, rpm.
+      - name: s_20
+        data_type: double
+        description: W31, HPT coolant bleed, lbm/s.
+      - name: s_21
+        data_type: double
+        description: W32, LPT coolant bleed, lbm/s.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: ['asset_id', 'cycle']
+
+  - name: fact_asset_day
+    description: >
+      Periodic snapshot. Grain is asset by day from the first cycle through
+      the end of the modeled repair window. Incremental merge with a 7-day
+      lookback. Uptime, MTBF, MTTR, and utilization are defined on these columns.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: asset_day_key
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: asset_key
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_asset')
+              field: asset_key
+      - name: customer_key
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customer')
+              field: customer_key
+      - name: asset_id
+        data_type: varchar
+        data_tests: [not_null]
+      - name: customer_id
+        data_type: varchar
+        data_tests: [not_null]
+      - name: date_day
+        data_type: date
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_day
+      - name: date_key
+        data_type: integer
+        data_tests: [not_null]
+      - name: dataset
+        data_type: varchar
+        data_tests: [not_null]
+      - name: split
+        data_type: varchar
+        data_tests: [not_null]
+      - name: segment
+        data_type: varchar
+        data_tests: [not_null]
+      - name: operating_hours
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: available_hours
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: downtime_hours
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: uptime_hours
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: failure_count
+        data_type: integer
+        data_tests: [not_null, non_negative]
+      - name: repair_count
+        data_type: integer
+        data_tests: [not_null, non_negative]
+      - name: repair_hours
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: mtbf_operating_hours
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: health_index
+        data_type: double
+      - name: is_in_repair
+        data_type: boolean
+        data_tests: [not_null]
+      - name: ingested_at
+        data_type: timestamp
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: ['asset_id', 'date_day']
+
+  - name: fact_mrr_month
+    description: >
+      Periodic snapshot of synthetic MRR. Grain is customer by month.
+      ending_mrr equals starting_mrr + new_mrr + expansion_mrr
+      - contraction_mrr - churned_mrr. All rows are synthetic.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: mrr_month_key
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: customer_key
+        data_type: varchar
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customer')
+              field: customer_key
+      - name: customer_id
+        data_type: varchar
+        data_tests: [not_null]
+      - name: month_start
+        data_type: date
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_day
+      - name: date_key
+        data_type: integer
+        data_tests: [not_null]
+      - name: plan_code
+        data_type: varchar
+        data_tests: [not_null]
+      - name: segment
+        data_type: varchar
+        data_tests: [not_null]
+      - name: region
+        data_type: varchar
+        data_tests: [not_null]
+      - name: seats
+        data_type: integer
+        data_tests: [not_null, non_negative]
+      - name: subscription_status
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['active', 'ended']
+      - name: price_usd_per_asset_month
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: ending_mrr
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: starting_mrr
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: new_mrr
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: expansion_mrr
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: contraction_mrr
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: churned_mrr
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: retained_mrr
+        data_type: double
+        data_tests: [not_null, non_negative]
+      - name: starting_customer
+        data_type: integer
+        data_tests: [not_null]
+      - name: churned_customer
+        data_type: integer
+        data_tests: [not_null]
+      - name: is_synthetic
+        data_type: boolean
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: ['customer_id', 'month_start']

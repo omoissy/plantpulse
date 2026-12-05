@@ -1,0 +1,61 @@
+name: plantpulse
+version: "1.0.0"
+config-version: 2
+profile: plantpulse
+
+require-dbt-version: [">=1.11.0", "<1.13.0"]
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+target-path: "target"
+clean-targets:
+  - target
+  - dbt_packages
+  - logs
+
+vars:
+  calendar_anchor: "2023-01-01"
+  asset_start_spread_days: 120
+  lookback_days: 7
+  available_hours_per_day: 24
+  synthetic_repair_day_min: 2
+  synthetic_repair_day_span: 9
+  # Open end of a half-open SCD or assignment interval [start, end).
+  open_ended_date: "9999-12-31"
+
+flags:
+  send_anonymous_usage_stats: false
+  require_explicit_package_overrides_for_builtin_materializations: false
+
+on-run-end:
+  - "{{ elementary.on_run_end() }}"
+
+models:
+  plantpulse:
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+  elementary:
+    +schema: elementary
+
+seeds:
+  plantpulse:
+    +schema: seed
+    +quote_columns: false
+
+snapshots:
+  plantpulse:
+    +target_schema: snapshots

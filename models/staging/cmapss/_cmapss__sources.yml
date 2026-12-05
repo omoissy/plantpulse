@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: cmapss
+    description: >
+      NASA C-MAPSS turbofan degradation files loaded by scripts/prepare_data.py.
+      Freshness is the warehouse load time, not the age of the 2008 simulation.
+      See provenance/SOURCE.md.
+    schema: raw
+    loaded_at_field: ingested_at
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 72, period: hour}
+    tables:
+      - name: cycles
+        description: One row per engine cycle from train_FD00x and test_FD00x.
+      - name: rul
+        description: NASA remaining-useful-life labels for test engines. Not a PlantPulse prediction.
+      - name: cmapss_files
+        description: SHA-256, byte count, and row count of each text member of the pinned zip.

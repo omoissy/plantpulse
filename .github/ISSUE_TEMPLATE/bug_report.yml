@@ -1,0 +1,31 @@
+name: Bug report
+description: A model, test, metric, or load that does not match its contract.
+title: "[bug] "
+labels: []
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include the command and the failing node or metric.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - load and provenance
+        - dbt model
+        - test
+        - MetricFlow
+        - dashboard
+        - CI
+    validations:
+      required: true

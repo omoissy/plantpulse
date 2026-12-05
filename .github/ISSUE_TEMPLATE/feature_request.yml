@@ -1,0 +1,25 @@
+name: Feature request
+description: A model, metric, or check to add.
+title: "[feature] "
+labels: []
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+    validations:
+      required: true
+  - type: textarea
+    id: grain
+    attributes:
+      label: Grain and source
+      description: What is one row, and is the input NASA C-MAPSS or synthetic?
+    validations:
+      required: true
+  - type: textarea
+    id: metric
+    attributes:
+      label: Metric or test, if this changes a number
+      description: Write the numerator, the denominator, and the grain.
+    validations:
+      required: false

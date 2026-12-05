@@ -1,0 +1,9 @@
+dataset,split,assets
+FD001,test,100
+FD001,train,100
+FD002,test,259
+FD002,train,260
+FD003,test,100
+FD003,train,100
+FD004,test,248
+FD004,train,249

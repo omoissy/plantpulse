@@ -1,0 +1,5 @@
+dataset,n_conditions,n_fault_modes,fault_modes,operating_conditions
+FD001,1,1,HPC degradation,sea level
+FD002,6,1,HPC degradation,six conditions
+FD003,1,2,HPC degradation; fan degradation,sea level
+FD004,6,2,HPC degradation; fan degradation,six conditions

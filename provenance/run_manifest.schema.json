@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PlantPulse run manifest",
+  "type": "object",
+  "required": [
+    "run_id",
+    "started_at",
+    "finished_at",
+    "git_commit",
+    "python_version",
+    "duckdb_version",
+    "zip_sha256",
+    "zip_md5",
+    "source_url",
+    "synthetic_seed",
+    "files",
+    "row_counts"
+  ],
+  "properties": {
+    "run_id": {"type": "string"},
+    "started_at": {"type": "string"},
+    "finished_at": {"type": "string"},
+    "git_commit": {"type": "string"},
+    "python_version": {"type": "string"},
+    "duckdb_version": {"type": "string"},
+    "zip_sha256": {"type": "string"},
+    "zip_md5": {"type": "string"},
+    "source_url": {"type": "string"},
+    "synthetic_seed": {"type": "integer"},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "sha256", "byte_count", "row_count"],
+        "properties": {
+          "name": {"type": "string"},
+          "sha256": {"type": "string"},
+          "byte_count": {"type": "integer"},
+          "row_count": {"type": ["integer", "null"]}
+        }
+      }
+    },
+    "row_counts": {"type": "object"}
+  }
+}

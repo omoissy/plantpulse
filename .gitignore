@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# dbt build artifacts and installed packages
+target/
+dbt_packages/
+dbt_internal_packages/
+logs/
+edr_target/
+.user.yml
+
+# warehouse and the NASA download (rebuilt by make data)
+data/raw/
+data/warehouse/
+data/provenance/latest_run_manifest.json
+
+.env
+*.duckdb
+*.duckdb.wal
+
+.DS_Store
+.idea/
+.vscode/

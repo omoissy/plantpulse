@@ -1,0 +1,26 @@
+version: 2
+
+seeds:
+  - name: dataset_registry
+    description: NASA readme metadata for the four C-MAPSS subsets. Not telemetry.
+    columns:
+      - name: dataset
+        data_tests: [unique, not_null]
+      - name: n_conditions
+        data_tests: [not_null]
+      - name: n_fault_modes
+        data_tests: [not_null]
+  - name: expected_cmapss_files
+    description: Pinned SHA-256, size, and row count for each text file in the C-MAPSS zip.
+    columns:
+      - name: source_file
+        data_tests: [unique, not_null]
+      - name: sha256
+        data_tests: [unique, not_null]
+  - name: expected_source_pin
+    description: Pinned zip digest and synthetic generator seed.
+    columns:
+      - name: pin_name
+        data_tests: [unique, not_null]
+      - name: zip_sha256
+        data_tests: [not_null]
