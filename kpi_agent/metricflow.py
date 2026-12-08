@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import os
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -11,9 +12,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def mf_binary(root: Path | None = None) -> Path | None:
+    """The project venv's mf (make install), else mf on PATH (CI installs into the runner's Python)."""
+    local = (root or ROOT) / ".venv" / "bin" / "mf"
+    if local.exists():
+        return local
+    found = shutil.which("mf")
+    return Path(found) if found else None
+
+
 def query(metric: str, group_by: tuple[str, ...]) -> list[dict[str, str]]:
-    binary = ROOT / ".venv" / "bin" / "mf"
-    if not binary.exists():
+    binary = mf_binary()
+    if binary is None:
         raise RuntimeError("MetricFlow is not installed. Run make install and make build first.")
     with tempfile.TemporaryDirectory() as tmp:
         destination = Path(tmp) / "result.csv"

@@ -121,9 +121,21 @@ def test_cli_demo_returns_nonzero_when_metricflow_fails(monkeypatch, capsys):
         cli.main([])
 
 
-def test_metricflow_query_requires_the_local_binary(monkeypatch, tmp_path):
+def test_metricflow_query_requires_an_mf_binary(monkeypatch, tmp_path):
     from kpi_agent import metricflow
 
     monkeypatch.setattr(metricflow, "ROOT", tmp_path)
+    monkeypatch.setattr(metricflow.shutil, "which", lambda name: None)
     with pytest.raises(RuntimeError, match="MetricFlow is not installed"):
         metricflow.query("mtbf", ())
+
+
+def test_mf_binary_prefers_the_project_venv_then_path(monkeypatch, tmp_path):
+    from kpi_agent import metricflow
+
+    monkeypatch.setattr(metricflow.shutil, "which", lambda name: "/usr/local/bin/mf" if name == "mf" else None)
+    assert metricflow.mf_binary(tmp_path) == metricflow.Path("/usr/local/bin/mf")
+    local = tmp_path / ".venv" / "bin" / "mf"
+    local.parent.mkdir(parents=True)
+    local.write_text("", encoding="utf-8")
+    assert metricflow.mf_binary(tmp_path) == local
