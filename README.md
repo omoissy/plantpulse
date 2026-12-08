@@ -179,10 +179,9 @@ deploy the app.
 2. Load data and verify the NASA digest.
 3. sqlfluff.
 4. Python tests.
-5. On a pull request, download the `dbt-prod-manifest` artifact from the last
-   successful `main` run when one exists, then
-   `dbt build --select state:modified+ --defer --state prod-artifacts --favor-state`.
-   With no artifact, the job runs a full `dbt build`.
+5. A full `dbt build` on the local DuckDB warehouse. State deferral was
+   removed because the CI warehouse is rebuilt from scratch on every run, so
+   deferred production tables never exist there.
 6. Source freshness, then MetricFlow.
 7. On `main`, upload `target/manifest.json` as `dbt-prod-manifest`.
 
