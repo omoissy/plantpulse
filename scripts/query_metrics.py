@@ -10,15 +10,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from kpi_agent.metricflow import mf_binary  # noqa: E402
 from plantpulse_metrics.catalog import HEADLINE  # noqa: E402
 
 OUT = ROOT / "target" / "metricflow"
-MF = ROOT / ".venv" / "bin" / "mf"
 
 
-def _query(metric: str, group_by: tuple[str, ...], destination: Path) -> None:
+def _query(mf: Path, metric: str, group_by: tuple[str, ...], destination: Path) -> None:
     command = [
-        str(MF),
+        str(mf),
         "query",
         "--metrics",
         metric,
@@ -49,15 +49,16 @@ def _query(metric: str, group_by: tuple[str, ...], destination: Path) -> None:
 
 
 def main() -> None:
-    if not MF.exists():
+    mf = mf_binary(ROOT)
+    if mf is None:
         raise RuntimeError("MetricFlow CLI is not installed. Run make install.")
     OUT.mkdir(parents=True, exist_ok=True)
     for spec in HEADLINE:
         slug = spec.name if not spec.default_group_by else f"{spec.name}__{'__'.join(spec.default_group_by)}"
-        _query(spec.name, spec.default_group_by, OUT / f"{slug}.csv")
+        _query(mf, spec.name, spec.default_group_by, OUT / f"{slug}.csv")
         dataset_group = next((name for name in spec.group_bys if name.endswith("dataset")), None)
         if dataset_group:
-            _query(spec.name, (dataset_group,), OUT / f"{spec.name}__dataset.csv")
+            _query(mf, spec.name, (dataset_group,), OUT / f"{spec.name}__dataset.csv")
     print(f"MetricFlow queries wrote {len(list(OUT.glob('*.csv')))} files to {OUT}")
 
 
