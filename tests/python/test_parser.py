@@ -45,3 +45,85 @@ def test_mcp_lists_only_the_kpi_tool():
     text = refused["result"]["content"][0]["text"]
     assert "MetricFlow" in text
     assert "select" not in text.lower() or "I only answer" in text
+
+
+def test_group_by_resolution_and_defaults():
+    assert parse_question("What is MRR?").group_by == ("metric_time__month",)
+    assert parse_question("What is uptime?").group_by == ()
+    assert parse_question("Uptime % by split").group_by == ("asset_day__split",)
+    assert parse_question("utilization train vs test").group_by == ("asset_day__split",)
+    assert parse_question("MRR monthly by region").group_by == (
+        "metric_time__month",
+        "subscription_month__region",
+    )
+    assert parse_question("Mean time to repair by fleet").metric.name == "mttr"
+
+
+def test_illegal_group_message_names_the_allowed_dimensions():
+    with pytest.raises(UnsupportedQuestion) as excinfo:
+        parse_question("MTBF by plan")
+    message = str(excinfo.value)
+    assert "MTBF cannot be grouped by plan_code" in message
+    assert "asset_day__dataset" in message
+
+
+def test_catalog_is_internally_consistent():
+    from plantpulse_metrics.catalog import BY_NAME, HEADLINE, PHRASES
+
+    assert len(BY_NAME) == len(HEADLINE)
+    assert {name for _phrase, name in PHRASES} == set(BY_NAME)
+    for spec in HEADLINE:
+        assert set(spec.default_group_by) <= spec.group_bys
+
+
+def test_mcp_rejects_unknown_tools_and_methods():
+    unknown_tool = handle({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "run_sql"}})
+    assert unknown_tool["error"]["code"] == -32602
+    unknown_method = handle({"jsonrpc": "2.0", "id": 5, "method": "resources/list"})
+    assert unknown_method["error"]["code"] == -32601
+    assert handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
+    assert handle({"jsonrpc": "2.0", "method": "something/else"}) is None
+
+
+def test_answer_formats_metricflow_rows(monkeypatch):
+    import kpi_agent.__main__ as cli
+
+    calls = []
+
+    def fake_query(metric, group_by):
+        calls.append((metric, group_by))
+        return [{"asset_day__dataset": "FD001", "mtbf": "206.3"}]
+
+    monkeypatch.setattr(cli, "query", fake_query)
+    text = cli.answer("MTBF by dataset")
+    assert calls == [("mtbf", ("asset_day__dataset",))]
+    lines = text.splitlines()
+    assert lines[0] == "MTBF (asset_day__dataset)"
+    assert lines[2] == "Source: MetricFlow metric mtbf"
+    assert lines[-2:] == ["asset_day__dataset | mtbf", "FD001 | 206.3"]
+
+    monkeypatch.setattr(cli, "query", lambda metric, group_by: [])
+    assert cli.answer("What is uptime?").endswith("MetricFlow returned no rows.")
+
+
+def test_cli_demo_returns_nonzero_when_metricflow_fails(monkeypatch, capsys):
+    import kpi_agent.__main__ as cli
+
+    def broken(metric, group_by):
+        raise RuntimeError("MetricFlow is not installed.")
+
+    monkeypatch.setattr(cli, "query", broken)
+    assert cli.main(["--demo"]) == 1
+    out = capsys.readouterr().out
+    assert "MetricFlow is not installed." in out
+    assert "I only answer PlantPulse KPI questions" in out
+    with pytest.raises(SystemExit):
+        cli.main([])
+
+
+def test_metricflow_query_requires_the_local_binary(monkeypatch, tmp_path):
+    from kpi_agent import metricflow
+
+    monkeypatch.setattr(metricflow, "ROOT", tmp_path)
+    with pytest.raises(RuntimeError, match="MetricFlow is not installed"):
+        metricflow.query("mtbf", ())

@@ -22,9 +22,9 @@ jobs:
       DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
       DO_NOT_TRACK: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
@@ -44,13 +44,13 @@ jobs:
         run: sqlfluff lint models macros snapshots tests analyses
 
       - name: Python tests
-        run: pytest tests/python -q
+        run: python -m pytest tests/python -q
 
       - name: Download production manifest
         id: manifest
         if: github.event_name == 'pull_request'
         continue-on-error: true
-        uses: dawidd6/action-download-artifact@v6
+        uses: dawidd6/action-download-artifact@bf251b5aa9c2f7eeb574a96ee720e24f801b7c11 # v6
         with:
           name: dbt-prod-manifest
           workflow: ci.yml
@@ -75,7 +75,7 @@ jobs:
 
       - name: Upload production manifest
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dbt-prod-manifest
           path: target/manifest.json

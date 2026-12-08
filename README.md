@@ -186,6 +186,10 @@ deploy the app.
 6. Source freshness, then MetricFlow.
 7. On `main`, upload `target/manifest.json` as `dbt-prod-manifest`.
 
+`.github/workflows/secret-scan.yml` runs gitleaks on every push and pull
+request. Workflow actions are pinned to commit SHAs, and Dependabot checks the
+pip requirements and the actions weekly.
+
 ## Warehouses
 
 DuckDB, target `dev`, file `data/warehouse/plantpulse.duckdb`.
