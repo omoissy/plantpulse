@@ -1,5 +1,23 @@
 # PlantPulse
 
+[![ci](https://github.com/omoissy/plantpulse/actions/workflows/ci.yml/badge.svg)](https://github.com/omoissy/plantpulse/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
+
+A dbt Core project that turns 265,256 NASA turbofan engine cycles and a synthetic subscription book into a tested star schema and governed MetricFlow KPIs.
+
+**Headline result:** one command builds it all from a clean clone and MetricFlow reports 98.55% fleet uptime, MTBF from 309 h (FD001) to 1,283 h (FD004), and $957,480 ARR for 2025-12 on the synthetic book ([Metrics](#metrics)).
+
+> **Limits:** every verified run uses DuckDB. The Snowflake target is configured but has never been executed against an account. Customers, plans, seats, churn and repair hours are synthetic.
+
+![PlantPulse Streamlit dashboard: uptime, MTBF and MRR tiles from MetricFlow](docs/figures/dashboard.png)
+
+**Quickstart** (Python 3.12, Make; the first run downloads the 12 MB NASA zip):
+
+```bash
+make run
+```
+
 PlantPulse is a dbt Core project for a fictional predictive-maintenance
 subscription sold to operators of turbofan fleets. Engine cycles are the NASA
 C-MAPSS degradation data. Customers, plans, seats, churn, and repair duration
