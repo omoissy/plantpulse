@@ -1,4 +1,5 @@
-# Local default is DuckDB. Snowflake is selected with --target snowflake
+# Local default is DuckDB. MotherDuck is selected with --target motherduck.
+# Snowflake is selected with --target snowflake
 # and reads every credential from the environment. No secrets live in this file.
 plantpulse:
   target: dev
@@ -8,6 +9,12 @@ plantpulse:
       path: data/warehouse/plantpulse.duckdb
       schema: main
       threads: 4
+    motherduck:
+      type: duckdb
+      path: "md:plantpulse"
+      schema: main
+      threads: 4
+      motherduck_token: "{{ env_var('MOTHERDUCK_TOKEN') }}"
     snowflake:
       type: snowflake
       account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"

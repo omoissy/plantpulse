@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -62,3 +63,62 @@ jobs:
           path: target/manifest.json
           if-no-files-found: error
           retention-days: 14
+
+  # Manual run against MotherDuck. Skipped unless the MOTHERDUCK_TOKEN secret exists.
+  motherduck:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DBT_PROFILES_DIR: .
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+      DO_NOT_TRACK: "1"
+      MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check for the MotherDuck secret
+        id: token
+        run: |
+          if [ -n "$MOTHERDUCK_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "MOTHERDUCK_TOKEN is not set; skipping the MotherDuck run."
+          fi
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.token.outputs.present == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: steps.token.outputs.present == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Load pinned NASA extract and synthetic SaaS
+        if: steps.token.outputs.present == 'true'
+        run: python scripts/prepare_data.py
+
+      - name: dbt deps
+        if: steps.token.outputs.present == 'true'
+        run: dbt deps
+
+      - name: Load raw schema into MotherDuck
+        if: steps.token.outputs.present == 'true'
+        run: python scripts/load_motherduck.py
+
+      - name: dbt build on MotherDuck
+        if: steps.token.outputs.present == 'true'
+        run: dbt build --target motherduck
+
+      - name: Source freshness on MotherDuck
+        if: steps.token.outputs.present == 'true'
+        run: dbt source freshness --target motherduck
+
+      - name: MetricFlow on MotherDuck
+        if: steps.token.outputs.present == 'true'
+        run: python scripts/query_metrics.py

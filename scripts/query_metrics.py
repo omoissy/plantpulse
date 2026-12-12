@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from kpi_agent.metricflow import mf_binary  # noqa: E402
+from plantpulse_data.warehouse import dbt_target  # noqa: E402
 from plantpulse_metrics.catalog import HEADLINE  # noqa: E402
 
 OUT = ROOT / "target" / "metricflow"
@@ -32,6 +33,7 @@ def _query(mf: Path, metric: str, group_by: tuple[str, ...], destination: Path) 
         command.extend(["--order", group_by[0]])
     env = os.environ.copy()
     env["DBT_PROFILES_DIR"] = str(ROOT)
+    env["DBT_TARGET"] = dbt_target()
     env["DBT_SEND_ANONYMOUS_USAGE_STATS"] = "false"
     completed = subprocess.run(
         command,

@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-import csv
+import sys
 from pathlib import Path
 
 import plotly.graph_objects as go
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLISHED = ROOT / "dashboard" / "published"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "dashboard"))
+
+from sources import load_all  # noqa: E402
 BLUE = "#0072B2"
 ORANGE = "#E69F00"
 GREEN = "#009E73"
@@ -20,11 +24,7 @@ st.set_page_config(page_title="PlantPulse", layout="wide")
 
 
 def _load(name: str) -> list[dict[str, str]]:
-    path = PUBLISHED / name
-    if not path.exists():
-        return []
-    with path.open(newline="", encoding="utf-8") as handle:
-        return list(csv.DictReader(handle))
+    return TABLES.get(name, [])
 
 
 def _number(value: str) -> float | None:
@@ -59,10 +59,22 @@ def _bar(title: str, labels: list[str], series: list[tuple[str, list[float | Non
     return figure
 
 
-reliability = _load("reliability_by_dataset.csv")
-revenue = _load("revenue_by_month.csv")
-fleet = _load("fleet.csv")
-health = _load("health_hist.csv")
+
+@st.cache_data(ttl=600, show_spinner="Loading dashboard data")
+def _tables() -> tuple[dict[str, list[dict[str, str]]], str]:
+    return load_all()
+
+
+try:
+    TABLES, SOURCE = _tables()
+except Exception as exc:  # surfaced in the app instead of a traceback
+    st.error(f"Could not load the dashboard data: {exc}")
+    st.stop()
+
+reliability = _load("reliability_by_dataset")
+revenue = _load("revenue_by_month")
+fleet = _load("fleet")
+health = _load("health_hist")
 
 st.title("PlantPulse")
 st.markdown(
@@ -76,10 +88,10 @@ if not reliability or not revenue:
     st.stop()
 
 latest = next((row for row in reversed(revenue) if row.get("mrr")), revenue[-1])
-overall_uptime = _load("uptime_pct.csv")
+overall_uptime = _load("uptime_pct")
 uptime_value = _number(overall_uptime[0]["uptime_pct"]) if overall_uptime else None
-mtbf_rows = _load("mtbf.csv")
-mttr_rows = _load("mttr.csv")
+mtbf_rows = _load("mtbf")
+mttr_rows = _load("mttr")
 
 left, middle, right = st.columns(3)
 left.metric(
@@ -217,6 +229,8 @@ health_figure.update_layout(
 lower = st.columns(2)
 lower[0].plotly_chart(fleet_figure, width="stretch")
 lower[1].plotly_chart(health_figure, width="stretch")
+
+st.caption(f"Data source: {SOURCE}.")
 
 with st.expander("Metric definitions"):
     st.markdown(

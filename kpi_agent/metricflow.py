@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from plantpulse_data.warehouse import dbt_target
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -41,6 +43,7 @@ def query(metric: str, group_by: tuple[str, ...]) -> list[dict[str, str]]:
             command.extend(["--group-by", ",".join(group_by), "--order", group_by[0]])
         env = os.environ.copy()
         env["DBT_PROFILES_DIR"] = str(ROOT)
+        env["DBT_TARGET"] = dbt_target()
         env["DBT_SEND_ANONYMOUS_USAGE_STATS"] = "false"
         completed = subprocess.run(
             command,

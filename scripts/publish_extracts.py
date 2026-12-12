@@ -9,11 +9,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import duckdb  # noqa: E402
+from plantpulse_data.warehouse import connect_readonly, warehouse_label  # noqa: E402
 
 MF = ROOT / "target" / "metricflow"
 OUT = ROOT / "dashboard" / "published"
-WAREHOUSE = ROOT / "data" / "warehouse" / "plantpulse.duckdb"
 
 
 def _rows(name: str) -> list[dict[str, str]]:
@@ -92,7 +91,7 @@ def _revenue() -> None:
 
 
 def _mart_extracts() -> None:
-    connection = duckdb.connect(str(WAREHOUSE), read_only=True)
+    connection = connect_readonly()
     try:
         fleet = connection.execute(
             """
@@ -145,7 +144,7 @@ def main() -> None:
     _revenue()
     _mart_extracts()
     _copy_overall()
-    print(f"Published extracts in {OUT}")
+    print(f"Published extracts in {OUT} (mart aggregates from {warehouse_label()})")
 
 
 if __name__ == "__main__":

@@ -221,6 +221,33 @@ dbt build --target snowflake
 
 Nothing in `profiles.yml` is a secret. CI does not run the Snowflake target.
 
+### Run on MotherDuck (free tier)
+
+MotherDuck is hosted DuckDB, target `motherduck`, database `md:plantpulse`.
+Local DuckDB stays the default, so `make run` needs no account. Create a
+MotherDuck access token and export it, then:
+
+```bash
+export MOTHERDUCK_TOKEN=...   # read from the environment, never committed
+make run-md
+```
+
+`make run-md` runs `make data` locally, creates the `plantpulse` database in
+MotherDuck if it does not exist (`CREATE DATABASE IF NOT EXISTS plantpulse`),
+copies the `raw` schema there, then runs `dbt build --target motherduck`,
+source freshness, and the MetricFlow queries against it.
+
+With `MOTHERDUCK_TOKEN` set, the KPI agent (`python -m kpi_agent --demo`) runs
+its MetricFlow queries on the `motherduck` target, and `make dashboard` reads
+the metrics through MetricFlow on that target and the fleet and health charts
+from the MotherDuck marts with SELECT statements. Set
+`PLANTPULSE_WAREHOUSE=local` to keep them on local DuckDB or the published
+extracts while the token is set. `make run` always stays local.
+
+CI on pull requests and pushes stays on local DuckDB and needs no secret. A
+manual `workflow_dispatch` run adds a MotherDuck job that is skipped unless the
+`MOTHERDUCK_TOKEN` repository secret exists.
+
 ## Layout
 
 ```
