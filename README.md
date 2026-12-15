@@ -131,7 +131,7 @@ MetricFlow on the pinned zip and seed 42. They are ratios of sums.
 | Metric | Definition | This build |
 | --- | --- | --- |
 | Uptime % | Uptime hours / available hours. Repair days are down. | 98.55% overall |
-| Utilization | Modeled flight hours / available hours | 6.2% on FD001 and FD003, 21.4% on FD002 and FD004 |
+| Utilization | Modeled flight hours / available hours | 6.2% on FD001, 21.4% on FD002, 6.2% on FD003, 21.5% on FD004 |
 | MTBF | Train operating hours / observed failures. Test engines are censored and excluded. | FD001 309 h, FD002 1,078 h, FD003 371 h, FD004 1,283 h |
 | MTTR | Synthetic repair hours / repairs | 132 h overall |
 | MRR | Sum of ending MRR for one month. Do not sum across months. | $79,790 in 2025-12 |
@@ -203,7 +203,11 @@ requirements and runs `make ci`, the same steps you can run locally:
 5. Re-run the incremental models and require the same grain counts
    (`incremental-check`).
 6. Source freshness, then every headline metric through MetricFlow
-   (`metrics`) and the KPI agent's demo questions (`agent-demo`).
+   (`metrics`).
+7. Publish the dashboard extracts and fail if they differ from the committed
+   `dashboard/published/` (`publish`, `extracts-check`). A Python test checks
+   the numbers in this README against those extracts.
+8. The KPI agent's demo questions (`agent-demo`).
 
 `.github/workflows/secret-scan.yml` runs gitleaks on every push and pull
 request. Workflow actions are pinned to commit SHAs, and Dependabot checks the

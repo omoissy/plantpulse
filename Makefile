@@ -1,4 +1,4 @@
-.PHONY: run ci run-md load-md install data deps build incremental-check freshness docs metrics publish figures lint pytest agent-demo dashboard
+.PHONY: run ci run-md load-md install data deps build incremental-check freshness docs metrics publish extracts-check figures lint pytest agent-demo dashboard
 
 VENV := .venv
 # Tools come from the project venv (make install). CI installs into the runner's
@@ -17,7 +17,7 @@ run: install data deps build incremental-check freshness docs metrics publish fi
 
 # What CI runs on every pull request, in this order (.github/workflows/ci.yml).
 ci: export PLANTPULSE_WAREHOUSE := local
-ci: data deps lint pytest build incremental-check freshness metrics agent-demo
+ci: data deps lint pytest build incremental-check freshness metrics publish extracts-check agent-demo
 	@echo "CI checks passed."
 
 # MotherDuck (hosted DuckDB). Needs MOTHERDUCK_TOKEN in the environment.
@@ -64,6 +64,12 @@ metrics:
 
 publish:
 	$(PY) scripts/publish_extracts.py
+
+# Fails when the committed dashboard extracts differ from what this build publishes,
+# so a model change must ship with its new numbers (and the README test then checks
+# the README against them).
+extracts-check:
+	git diff --exit-code -- dashboard/published
 
 figures:
 	$(PY) scripts/make_figures.py
