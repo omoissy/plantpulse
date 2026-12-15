@@ -191,17 +191,19 @@ deploy the app.
 
 ## CI
 
-`.github/workflows/ci.yml` on pull requests and on `main`:
+`.github/workflows/ci.yml` on pull requests and on `main` installs the pinned
+requirements and runs `make ci`, the same steps you can run locally:
 
-1. Install the pinned requirements.
-2. Load data and verify the NASA digest.
-3. sqlfluff on the SQL and ruff on the Python.
-4. Python tests.
-5. A full `dbt build` on the local DuckDB warehouse. State deferral was
+1. Load data and verify the NASA digest (`data`), then `dbt deps`.
+2. sqlfluff on the SQL and ruff on the Python (`lint`).
+3. Python tests (`pytest`).
+4. A full `dbt build` on the local DuckDB warehouse. State deferral was
    removed because the CI warehouse is rebuilt from scratch on every run, so
    deferred production tables never exist there.
-6. Source freshness, then MetricFlow.
-7. On `main`, upload `target/manifest.json` as `dbt-prod-manifest`.
+5. Re-run the incremental models and require the same grain counts
+   (`incremental-check`).
+6. Source freshness, then every headline metric through MetricFlow
+   (`metrics`) and the KPI agent's demo questions (`agent-demo`).
 
 `.github/workflows/secret-scan.yml` runs gitleaks on every push and pull
 request. Workflow actions are pinned to commit SHAs, and Dependabot checks the

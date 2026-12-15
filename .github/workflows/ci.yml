@@ -34,38 +34,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Load pinned NASA extract and synthetic SaaS
-        run: python scripts/prepare_data.py
-
-      - name: dbt deps
-        run: dbt deps
-
-      - name: sqlfluff
-        run: sqlfluff lint models macros snapshots tests analyses
-
-      - name: ruff
-        run: ruff check .
-
-      - name: Python tests
-        run: python -m pytest tests/python -q
-
-      - name: Source freshness
-        run: dbt source freshness
-
-      - name: dbt build
-        run: dbt build
-
-      - name: MetricFlow
-        run: python scripts/query_metrics.py
-
-      - name: Upload production manifest
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dbt-prod-manifest
-          path: target/manifest.json
-          if-no-files-found: error
-          retention-days: 14
+      # The steps live in the Makefile so CI and local runs cannot drift apart.
+      # BIN= makes make use the tools installed above instead of a project venv.
+      - name: make ci
+        run: make ci BIN=
 
   # Manual run against MotherDuck. Skipped unless the MOTHERDUCK_TOKEN secret exists.
   motherduck:
