@@ -1,8 +1,11 @@
-.PHONY: run run-md load-md install data deps build incremental-check freshness docs metrics publish figures lint pytest agent-demo dashboard
+.PHONY: run ci run-md load-md install data deps build incremental-check freshness docs metrics publish figures lint pytest agent-demo dashboard
 
 VENV := .venv
-PY := $(VENV)/bin/python
-DBT := $(VENV)/bin/dbt
+# Tools come from the project venv (make install). CI installs into the runner's
+# Python and runs `make ci BIN=`, so the same targets use the tools on PATH.
+BIN ?= $(VENV)/bin/
+PY := $(BIN)python
+DBT := $(BIN)dbt
 export DBT_PROFILES_DIR := $(CURDIR)
 export DBT_SEND_ANONYMOUS_USAGE_STATS := false
 export DO_NOT_TRACK := 1
@@ -11,6 +14,11 @@ export DO_NOT_TRACK := 1
 run: export PLANTPULSE_WAREHOUSE := local
 run: install data deps build incremental-check freshness docs metrics publish figures pytest agent-demo
 	@echo "PlantPulse is built. Dashboard: make dashboard"
+
+# What CI runs on every pull request, in this order (.github/workflows/ci.yml).
+ci: export PLANTPULSE_WAREHOUSE := local
+ci: data deps lint pytest build incremental-check freshness metrics agent-demo
+	@echo "CI checks passed."
 
 # MotherDuck (hosted DuckDB). Needs MOTHERDUCK_TOKEN in the environment.
 # Loads the raw schema into the MotherDuck database plantpulse, then builds and
@@ -61,8 +69,8 @@ figures:
 	$(PY) scripts/make_figures.py
 
 lint:
-	$(VENV)/bin/sqlfluff lint models macros snapshots tests analyses
-	$(VENV)/bin/ruff check .
+	$(BIN)sqlfluff lint models macros snapshots tests analyses
+	$(BIN)ruff check .
 
 pytest:
 	$(PY) -m pytest tests/python -q
@@ -71,4 +79,4 @@ agent-demo:
 	$(PY) -m kpi_agent --demo
 
 dashboard:
-	$(VENV)/bin/streamlit run dashboard/app.py --server.port 8741 --server.headless true
+	$(BIN)streamlit run dashboard/app.py --server.port 8741 --server.headless true
