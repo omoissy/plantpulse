@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import csv
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+from plantpulse_data.warehouse import connect_readonly, warehouse_label
 
-from plantpulse_data.warehouse import connect_readonly, warehouse_label  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 MF = ROOT / "target" / "metricflow"
 OUT = ROOT / "dashboard" / "published"

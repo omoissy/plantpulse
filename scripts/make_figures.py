@@ -83,7 +83,11 @@ def mrr() -> None:
 def nrr() -> None:
     rows = _read("revenue_by_month.csv")
     # The first month of the series has no starting cohort, so NRR is blank.
-    points = [(row["month"][:7], float(row["net_revenue_retention"]) * 100) for row in rows if row["net_revenue_retention"]]
+    points = [
+        (row["month"][:7], float(row["net_revenue_retention"]) * 100)
+        for row in rows
+        if row["net_revenue_retention"]
+    ]
     fig, ax = plt.subplots(figsize=(8.2, 4.4))
     ax.plot([item[0] for item in points], [item[1] for item in points], color=GREEN, marker="o", markersize=3)
     ax.axhline(100, color=VERMILLION, linewidth=1, linestyle="--", label="100% retained")

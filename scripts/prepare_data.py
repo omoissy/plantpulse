@@ -5,21 +5,19 @@ from __future__ import annotations
 import json
 import platform
 import subprocess
-import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
+import duckdb
+import pandas as pd
+
+from plantpulse_data.download import ensure_zip, extract_and_verify
+from plantpulse_data.pins import seed_file_rows, seed_source_pin
+from plantpulse_synth import SYNTHETIC_SEED
+from plantpulse_synth.saas import AssetRef, generate
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-import duckdb  # noqa: E402
-import pandas as pd  # noqa: E402
-
-from plantpulse_data.download import ensure_zip, extract_and_verify  # noqa: E402
-from plantpulse_data.pins import seed_file_rows, seed_source_pin  # noqa: E402
-from plantpulse_synth import SYNTHETIC_SEED  # noqa: E402
-from plantpulse_synth.saas import AssetRef, generate  # noqa: E402
 
 RAW_DIR = ROOT / "data" / "raw" / "cmapss"
 ZIP_PATH = RAW_DIR / "CMAPSSData.zip"
@@ -101,7 +99,7 @@ def _register(con: duckdb.DuckDBPyConnection, name: str, rows: list[tuple], colu
 
 
 def main() -> None:
-    started = datetime.now(timezone.utc)
+    started = datetime.now(UTC)
     pin = seed_source_pin()
     if int(pin["synthetic_seed"]) != SYNTHETIC_SEED:
         raise RuntimeError("Synthetic seed in the pin seed does not match the generator")
@@ -127,7 +125,7 @@ def main() -> None:
         WAREHOUSE.unlink()
     con = duckdb.connect(str(WAREHOUSE))
     con.execute("create schema if not exists raw")
-    ingested_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    ingested_at = datetime.now(UTC).replace(tzinfo=None)
 
     cycle_sql = ", ".join(
         ["source_file varchar", "dataset varchar", "split varchar", "unit_number integer", "cycle integer"]
@@ -235,7 +233,7 @@ def main() -> None:
             "pipeline_run",
         ]
     }
-    finished = datetime.now(timezone.utc)
+    finished = datetime.now(UTC)
     manifest = {
         "run_id": run_id,
         "started_at": started.isoformat(),

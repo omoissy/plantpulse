@@ -46,13 +46,13 @@ def main() -> None:
         "```mermaid",
         "flowchart LR",
     ]
-    for unique_id, node in sorted(keep.items(), key=lambda item: item[1]["name"]):
+    for node in sorted(keep.values(), key=lambda item: item["name"]):
         layer = _layer(node.get("original_file_path") or node.get("path") or "")
         if node["resource_type"] == "seed":
             layer = "seed"
         node_id = node["name"]
         lines.append(f"    {node_id}[{node_id}]:::{layer}")
-    for unique_id, node in keep.items():
+    for node in keep.values():
         for parent in node.get("depends_on", {}).get("nodes", []):
             if parent not in keep:
                 continue

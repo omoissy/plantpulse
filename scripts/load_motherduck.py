@@ -6,15 +6,9 @@ local warehouse holds the pinned NASA extract and the synthetic SaaS rows.
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
+import duckdb
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-import duckdb  # noqa: E402
-
-from plantpulse_data.warehouse import LOCAL_WAREHOUSE, MOTHERDUCK_DATABASE, motherduck_token  # noqa: E402
+from plantpulse_data.warehouse import LOCAL_WAREHOUSE, MOTHERDUCK_DATABASE, motherduck_token
 
 RAW_TABLES = (
     "cycles",
