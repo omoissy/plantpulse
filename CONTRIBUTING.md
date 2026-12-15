@@ -20,7 +20,9 @@ and the Python tests.
 ## Metrics
 
 Change the measure in `models/marts/_metrics.yml` and the matching sentence in
-the README together. Query the metric with `mf query`. Do not add a second
+the README together. `make ci` fails if the published extracts are stale
+(`extracts-check`) or if the README disagrees with them
+(`tests/python/test_readme_numbers.py`). Query the metric with `mf query`. Do not add a second
 definition in the dashboard.
 
 ## Warehouses
