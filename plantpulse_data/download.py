@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -44,7 +45,7 @@ def ensure_zip(destination: Path) -> dict[str, str]:
     for url in (PRIMARY_URL, FALLBACK_URL):
         try:
             _download(url, destination)
-        except Exception as exc:  # noqa: BLE001 - try the next mirror
+        except (OSError, http.client.HTTPException) as exc:  # try the next mirror
             last_error = exc
             continue
         payload = destination.read_bytes()

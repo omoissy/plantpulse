@@ -1,14 +1,12 @@
 import importlib.util
-import sys
 from pathlib import Path
 
 import pytest
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+from plantpulse_data import warehouse
 
-from plantpulse_data import warehouse  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _clear(monkeypatch):

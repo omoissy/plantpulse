@@ -1,4 +1,5 @@
 from datetime import date
+from itertools import pairwise
 
 from plantpulse_synth.saas import AssetRef, generate, mrr_components
 
@@ -21,7 +22,13 @@ def test_mrr_identity_and_labels():
     components = mrr_components(frames["subscription_months"], frames["plans"])
     assert components
     for row in components:
-        rebuilt = row["starting_mrr"] + row["new_mrr"] + row["expansion_mrr"] - row["contraction_mrr"] - row["churned_mrr"]
+        rebuilt = (
+            row["starting_mrr"]
+            + row["new_mrr"]
+            + row["expansion_mrr"]
+            - row["contraction_mrr"]
+            - row["churned_mrr"]
+        )
         assert abs(rebuilt - row["ending_mrr"]) < 1e-9
     assert any(row["churned_mrr"] > 0 for row in components)
     assert any(row["expansion_mrr"] > 0 for row in components)
@@ -36,7 +43,7 @@ def test_assignments_do_not_overlap_in_cycles():
         by_asset.setdefault(row["asset_id"], []).append((row["start_cycle"], end))
     for intervals in by_asset.values():
         intervals.sort()
-        for (start, end), (next_start, _next_end) in zip(intervals, intervals[1:]):
+        for (_start, end), (next_start, _next_end) in pairwise(intervals):
             assert end < next_start
 
 
@@ -112,7 +119,7 @@ def test_history_versions_are_contiguous():
     for versions in by_customer.values():
         versions.sort(key=lambda row: row["valid_from"])
         assert versions[-1]["valid_to"] is None
-        for first, second in zip(versions, versions[1:]):
+        for first, second in pairwise(versions):
             assert first["valid_to"] == second["valid_from"]
 
 

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plantpulse"
+version = "0.1.0"
+description = "PlantPulse: dbt, DuckDB and MetricFlow over NASA C-MAPSS and synthetic SaaS data"
+requires-python = ">=3.12"
+# Pinned dependencies live in requirements.txt, which also installs this package
+# (`-e .`), so scripts, tests and the dashboard import it without sys.path edits.
+
+[tool.setuptools]
+packages = ["kpi_agent", "plantpulse_data", "plantpulse_metrics", "plantpulse_synth"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+extend-exclude = ["dbt_packages", "target", "logs"]
+
+[tool.ruff.lint]
+# B and BLE catch bug patterns, such as a bare `except Exception` that hides real errors.
+# RUF100 fails on a `noqa` that no longer suppresses anything; PGH bans blanket ones.
+select = ["E", "F", "I", "UP", "B", "BLE", "RUF100", "PGH"]
