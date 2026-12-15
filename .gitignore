@@ -25,4 +25,5 @@ data/provenance/latest_run_manifest.json
 .DS_Store
 .idea/
 .vscode/
+.hypothesis/
 *.egg-info/
