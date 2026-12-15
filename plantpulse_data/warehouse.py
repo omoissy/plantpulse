@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import duckdb
+if TYPE_CHECKING:
+    import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL_WAREHOUSE = ROOT / "data" / "warehouse" / "plantpulse.duckdb"
@@ -39,6 +41,10 @@ def warehouse_label() -> str:
 
 def connect_readonly() -> duckdb.DuckDBPyConnection:
     """Open the selected warehouse. Callers only run SELECT statements."""
+    # Imported here so the KPI parser, the metric catalog and MetricFlow queries
+    # run without the DuckDB driver (tests/python/test_import_boundaries.py).
+    import duckdb
+
     if use_motherduck():
         # The token is read from the environment by the MotherDuck extension.
         return duckdb.connect(f"md:{MOTHERDUCK_DATABASE}")
