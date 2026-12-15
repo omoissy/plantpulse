@@ -9,17 +9,21 @@ committed extracts in dashboard/published/ are used.
 from __future__ import annotations
 
 import csv
-import sys
+import subprocess
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+import duckdb
 
-from kpi_agent.metricflow import query  # noqa: E402
-from plantpulse_data.warehouse import connect_readonly, use_motherduck, warehouse_label  # noqa: E402
+from kpi_agent.metricflow import query
+from plantpulse_data.warehouse import connect_readonly, use_motherduck, warehouse_label
+
+ROOT = Path(__file__).resolve().parents[1]
 
 PUBLISHED = ROOT / "dashboard" / "published"
+
+# What load_all raises when data is missing or a MotherDuck or MetricFlow call fails.
+# The app shows these on the page; any other error is a bug and keeps its traceback.
+LOAD_ERRORS = (RuntimeError, OSError, duckdb.Error, subprocess.SubprocessError)
 
 
 def _published(name: str) -> list[dict[str, str]]:

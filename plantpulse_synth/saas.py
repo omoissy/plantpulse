@@ -8,9 +8,9 @@ Every row is synthetic.
 from __future__ import annotations
 
 import random
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
-from typing import Iterable
 
 from plantpulse_synth import SYNTHETIC_SEED
 

@@ -2,18 +2,10 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import plotly.graph_objects as go
 import streamlit as st
+from sources import LOAD_ERRORS, load_all
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "dashboard"))
-
-from sources import load_all  # noqa: E402
 BLUE = "#0072B2"
 ORANGE = "#E69F00"
 GREEN = "#009E73"
@@ -40,7 +32,13 @@ def _missing() -> None:
     )
 
 
-def _bar(title: str, labels: list[str], series: list[tuple[str, list[float | None], str]], y_title: str, y_max: float | None) -> go.Figure:
+def _bar(
+    title: str,
+    labels: list[str],
+    series: list[tuple[str, list[float | None], str]],
+    y_title: str,
+    y_max: float | None,
+) -> go.Figure:
     figure = go.Figure()
     for name, values, color in series:
         figure.add_bar(name=name, x=labels, y=values, marker_color=color)
@@ -67,7 +65,7 @@ def _tables() -> tuple[dict[str, list[dict[str, str]]], str]:
 
 try:
     TABLES, SOURCE = _tables()
-except Exception as exc:  # surfaced in the app instead of a traceback
+except LOAD_ERRORS as exc:  # shown on the page instead of a traceback
     st.error(f"Could not load the dashboard data: {exc}")
     st.stop()
 

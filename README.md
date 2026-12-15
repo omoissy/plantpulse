@@ -131,7 +131,7 @@ MetricFlow on the pinned zip and seed 42. They are ratios of sums.
 | Metric | Definition | This build |
 | --- | --- | --- |
 | Uptime % | Uptime hours / available hours. Repair days are down. | 98.55% overall |
-| Utilization | Modeled flight hours / available hours | 6.2% on FD001 and FD003, 21.4% on FD002 and FD004 |
+| Utilization | Modeled flight hours / available hours | 6.2% on FD001, 21.4% on FD002, 6.2% on FD003, 21.5% on FD004 |
 | MTBF | Train operating hours / observed failures. Test engines are censored and excluded. | FD001 309 h, FD002 1,078 h, FD003 371 h, FD004 1,283 h |
 | MTTR | Synthetic repair hours / repairs | 132 h overall |
 | MRR | Sum of ending MRR for one month. Do not sum across months. | $79,790 in 2025-12 |
@@ -191,17 +191,23 @@ deploy the app.
 
 ## CI
 
-`.github/workflows/ci.yml` on pull requests and on `main`:
+`.github/workflows/ci.yml` on pull requests and on `main` installs the pinned
+requirements and runs `make ci`, the same steps you can run locally:
 
-1. Install the pinned requirements.
-2. Load data and verify the NASA digest.
-3. sqlfluff.
-4. Python tests.
-5. A full `dbt build` on the local DuckDB warehouse. State deferral was
+1. Load data and verify the NASA digest (`data`), then `dbt deps`.
+2. sqlfluff on the SQL and ruff on the Python (`lint`).
+3. Python tests (`pytest`).
+4. A full `dbt build` on the local DuckDB warehouse. State deferral was
    removed because the CI warehouse is rebuilt from scratch on every run, so
    deferred production tables never exist there.
-6. Source freshness, then MetricFlow.
-7. On `main`, upload `target/manifest.json` as `dbt-prod-manifest`.
+5. Re-run the incremental models and require the same grain counts
+   (`incremental-check`).
+6. Source freshness, then every headline metric through MetricFlow
+   (`metrics`).
+7. Publish the dashboard extracts and fail if they differ from the committed
+   `dashboard/published/` (`publish`, `extracts-check`). A Python test checks
+   the numbers in this README against those extracts.
+8. The KPI agent's demo questions (`agent-demo`).
 
 `.github/workflows/secret-scan.yml` runs gitleaks on every push and pull
 request. Workflow actions are pinned to commit SHAs, and Dependabot checks the

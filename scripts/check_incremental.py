@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
+
+from plantpulse_data.tools import tool_path
 
 ROOT = Path(__file__).resolve().parents[1]
 WAREHOUSE = ROOT / "data" / "warehouse" / "plantpulse.duckdb"
@@ -29,8 +30,11 @@ def main() -> None:
     env = os.environ.copy()
     env["DBT_PROFILES_DIR"] = str(ROOT)
     env["DBT_SEND_ANONYMOUS_USAGE_STATS"] = "false"
+    dbt = tool_path("dbt")
+    if dbt is None:
+        raise SystemExit("dbt is not installed. Run make install first.")
     subprocess.run(
-        [str(ROOT / ".venv" / "bin" / "dbt"), "run", "--select", "fact_cycle", "fact_asset_day"],
+        [str(dbt), "run", "--select", "fact_cycle", "fact_asset_day"],
         cwd=ROOT,
         env=env,
         check=True,
