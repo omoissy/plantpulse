@@ -195,7 +195,7 @@ deploy the app.
 
 1. Install the pinned requirements.
 2. Load data and verify the NASA digest.
-3. sqlfluff.
+3. sqlfluff on the SQL and ruff on the Python.
 4. Python tests.
 5. A full `dbt build` on the local DuckDB warehouse. State deferral was
    removed because the CI warehouse is rebuilt from scratch on every run, so

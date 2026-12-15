@@ -43,6 +43,9 @@ jobs:
       - name: sqlfluff
         run: sqlfluff lint models macros snapshots tests analyses
 
+      - name: ruff
+        run: ruff check .
+
       - name: Python tests
         run: python -m pytest tests/python -q
 

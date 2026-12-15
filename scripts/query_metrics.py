@@ -4,15 +4,13 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+from kpi_agent.metricflow import mf_binary
+from plantpulse_data.warehouse import dbt_target
+from plantpulse_metrics.catalog import HEADLINE
 
-from kpi_agent.metricflow import mf_binary  # noqa: E402
-from plantpulse_data.warehouse import dbt_target  # noqa: E402
-from plantpulse_metrics.catalog import HEADLINE  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 OUT = ROOT / "target" / "metricflow"
 

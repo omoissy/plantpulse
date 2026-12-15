@@ -62,6 +62,7 @@ figures:
 
 lint:
 	$(VENV)/bin/sqlfluff lint models macros snapshots tests analyses
+	$(VENV)/bin/ruff check .
 
 pytest:
 	$(PY) -m pytest tests/python -q
