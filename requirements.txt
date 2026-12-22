@@ -11,6 +11,6 @@ pandas==3.1.2
 matplotlib==3.11.2
 pyyaml==6.0.4
 pytest==9.2.0
-hypothesis==6.174.1
+hypothesis==6.177.1
 ruff==0.17.6
 -e .
