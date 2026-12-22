@@ -1,5 +1,5 @@
 dbt-core==1.12.8
-dbt-duckdb==1.11.1
+dbt-duckdb==1.12.0
 dbt-snowflake==1.12.6
 dbt-metricflow[dbt-duckdb]==0.16.0
 elementary-data[dbt1-duckdb]==0.26.2
